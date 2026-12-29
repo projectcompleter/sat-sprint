@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAT algebra sprint</title>
+<meta name="claude:search" content="A timed SAT algebra game with endlessly generated questions. Solve as many as you can in three minutes; one wrong answer ends the run, and each run is drawn as a line on a graph against your high score. Also has untimed practice by skill with worked solutions. Pencil-yellow, green and eraser-pink look. Math drill, sudden death quiz, linear equations question generator.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&display=swap">
+<style>
+/* Palette is a No. 2 pencil: yellow barrel, green ferrule, pink eraser, graphite. */
+:root{color-scheme:light dark;--field:light-dark(#ffc72c,#0f3f2e);--paper:light-dark(#fff,#092a1e);--ink:light-dark(#25262d,#fff6da);--mute:light-dark(#5a5d66,#b4cbbd);--grid:light-dark(#dcebe3,#164534);--line:light-dark(#b9c9c0,#2f6650);--green:light-dark(#0b6a45,#74dba9);--pink:light-dark(#ffb3bf,#6b2a3a);--bad:light-dark(#b81f44,#ffa3b2);--btn:light-dark(#25262d,#ffc72c);--on:light-dark(#fff,#25262d);--barrel:#ffc72c;--math:"STIX Two Text",Cambria,Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 Gabarito,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{line-height:1.05;font-weight:800;text-wrap:balance;letter-spacing:-.01em}h2{font-size:clamp(28px,4vw,38px)}h3{font-size:19px;font-weight:700}
+.band{padding:clamp(28px,4vw,56px) max(16px,calc((100vw - 1120px)/2),4vw)}
+.mute{color:var(--mute)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.btn{min-height:46px;padding:0 20px;border-radius:10px;border:2px solid var(--ink);background:none;font-weight:600}
+.btn:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.go{background:var(--btn);border-color:var(--btn);color:var(--on)}.go:hover{background:color-mix(in srgb,var(--btn) 86%,var(--paper))}
+.btn:active,.choice:active{transform:translateY(2px)}
+.m{font-family:var(--math);font-size:1.08em;white-space:nowrap}.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.12;font-size:.86em;margin:0 .1em}.fr>span:first-child{border-bottom:1.5px solid;padding:0 .2em}
+svg{display:block;width:100%;overflow:visible}svg text{font:500 14px Gabarito,sans-serif;fill:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--field);display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;padding-block:14px}
+#top b{font-size:21px;font-weight:800;margin-right:auto}
+#lvl{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+#lvl i{display:block;width:90px;height:10px;border-radius:9px;border:2px solid var(--ink);overflow:hidden}#lvl i::before{content:"";display:block;height:100%;width:var(--p,0%);background:var(--ink)}
+#snd{border:0;background:none;min-height:44px;font-weight:600;font-size:15px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+</style>
+<header id="top" class="band"><b>SAT algebra sprint</b><span id="lvl"><span id="lvt">Level 1</span><i></i><span id="pts">0 points</span></span><button id="snd" type="button">Sound on</button></header>
+
+<main id="home">
+<style>
+#hero{background:var(--field);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;padding-top:clamp(12px,2vw,28px)}
+#hero h1{font-size:clamp(36px,5.2vw,56px)}
+#hero p{font-size:19px;margin:16px 0 24px;max-width:34ch}
+#start{min-height:62px;padding:0 30px;font-size:21px;font-weight:700;border-radius:14px}
+#hs{display:flex;gap:14px;align-items:center;margin-top:24px;font-weight:600;line-height:1.25}#hs b{font-size:60px;font-weight:800;line-height:.9}
+.sheet{background:var(--paper);border-radius:6px;padding:18px 18px 12px;box-shadow:10px 10px 0 color-mix(in srgb,#25262d 16%,transparent)}
+@media(max-width:700px){#hero{grid-template-columns:minmax(0,1fr)}#start{width:100%}}
+</style>
+<section id="hero" class="band">
+<div><h1>Three minutes. How many can you solve?</h1>
+<p>Questions get harder as you go. No skips, and one wrong answer ends the run.</p>
+<button id="start" class="btn go" type="button">Start a 3-minute run</button>
+<div id="hs"><b id="hsn">0</b><span id="hst">High score</span></div></div>
+<div class="sheet"><svg id="hplot" height="370" role="img" aria-label="Graph of your best run: problems solved against time"></svg></div>
+</section>
+
+<style>
+#pr{display:grid;gap:22px}.head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}.head p{margin-top:8px;max-width:56ch}
+.seg{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;min-height:44px;padding:0 18px;font-weight:600}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}.seg button:focus-visible{outline-offset:-5px}
+#skills{border-top:2px solid var(--ink)}
+.sk{display:grid;grid-template-columns:minmax(0,1fr) auto 118px;gap:8px 28px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.sk p{font-size:15px}.bub{display:flex;gap:5px}.bub i{width:19px;height:19px;border-radius:50%;border:2px solid var(--line)}.bub .r{background:var(--ink);border-color:var(--ink)}.bub .w{background:var(--pink);border-color:var(--bad)}
+@media(max-width:760px){.sk{grid-template-columns:minmax(0,1fr) auto}.sk .bub{grid-row:2}.sk p{display:none}.bub i{width:17px;height:17px}.sk .btn{grid-row:1/3;grid-column:2}}
+</style>
+<section id="pr" class="band">
+<div class="head"><div><h2>Practice without the clock</h2><p class="mute">Each row fills in like an answer sheet with your last 10 first tries. Filled is right, pink is missed.</p></div>
+<div class="seg" id="diff" role="group" aria-label="Difficulty"><button type="button" data-l="1">Easy</button><button type="button" data-l="2">Medium</button><button type="button" data-l="3">Hard</button></div></div>
+<div id="skills"></div>
+</section>
+
+<style>
+#hist{background:var(--pink);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px 48px;align-items:end}
+#hist dl{margin:18px 0 0;display:grid;grid-template-columns:auto auto;gap:4px 18px;justify-content:start}#hist dt{grid-column:2}#hist dd{margin:0;font-weight:800;text-align:right;grid-column:1}#hist dl>*{grid-row:var(--r)}
+#bars{display:flex;gap:6px;align-items:end;height:190px;border-bottom:2px solid var(--ink)}#bars div{flex:1;max-width:64px;background:var(--ink);border-radius:5px 5px 0 0;position:relative;min-height:3px}#bars .top{background:var(--green)}#bars span{position:absolute;bottom:100%;left:0;right:0;text-align:center;font-weight:700}
+#bars p{align-self:center;max-width:36ch}
+#foot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:15px}
+.lnk{border:0;background:none;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:700px){#hist{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="hist" class="band">
+<div><h2>Your runs</h2><dl><dd id="s1" style="--r:1">0</dd><dt style="--r:1">problems solved</dt><dd id="s2" style="--r:2">–</dd><dt style="--r:2">right on the first try</dt><dd id="s3" style="--r:3">0</dd><dt style="--r:3">longest streak</dt></dl></div>
+<div id="bars" role="img" aria-label="Scores of your recent runs"></div>
+<div id="foot"><span id="where">Saved in this browser.</span><button id="rst" class="lnk" type="button">Reset all progress</button><button id="rst2" class="btn" type="button" hidden>Yes, erase everything</button><button id="rst3" class="lnk" type="button" hidden>Keep it</button></div>
+</section>
+</main>
+
+<main id="game" hidden>
+<style>
+#game,#over{padding:clamp(16px,3vw,32px) max(16px,calc((100vw - 860px)/2)) 40px;display:grid;gap:20px;min-height:100vh;align-content:start;background:var(--paper) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/28px 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
+#hud{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap}
+#clock{font-size:46px;font-weight:800;line-height:1;width:2.6em}#clock.low{color:var(--bad)}
+#hud .big{font-size:46px;font-weight:800;line-height:1}#hud .st{display:flex;gap:10px;align-items:center;font-weight:600;line-height:1.2}#hud .btn{margin-left:auto;background:var(--paper)}
+#pencil{display:flex;height:26px;width:100%}#pencil>*{flex:none}
+.er{width:20px;background:#ff8fa3;border-radius:7px 0 0 7px}.fe{width:22px;background:linear-gradient(90deg,#0b6a45 30%,#7fc9a3 30% 42%,#0b6a45 42% 62%,#7fc9a3 62% 74%,#0b6a45 74%)}.ba{width:calc((100% - 72px)*var(--p,1));background:linear-gradient(#ffdc70 32%,#ffc72c 32% 68%,#dc9d0c 68%);transition:width .12s linear}.ti{width:30px;background:linear-gradient(90deg,#edc18f 66%,#25262d 66%);clip-path:polygon(0 0,100% 50%,0 100%)}
+#card{background:var(--paper);border:2px solid var(--ink);border-radius:16px;padding:clamp(18px,3.4vw,34px);display:grid;gap:20px}
+#card.hit{animation:hit .45s}@keyframes hit{0%{border-color:var(--green);box-shadow:0 0 0 9px var(--green)}100%{box-shadow:0 0 0 0 var(--green)}}#card.nope{animation:nope .3s}@keyframes nope{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#tag{font-weight:600;font-size:15px;color:var(--mute)}
+.q{font-size:clamp(19px,2.6vw,22px);line-height:1.5;display:grid;gap:12px}.dq{font-family:var(--math);font-size:1.3em;display:grid;gap:2px;justify-content:center;text-align:left;padding:4px 0;overflow-x:auto}.q table{border-collapse:collapse;margin:auto;font-family:var(--math)}.q td,.q th{border:1px solid var(--line);padding:5px 22px;text-align:center;font-weight:400}
+.fig{max-width:300px;margin:auto;width:100%}.fig text{font-size:11px}
+#cs{display:grid;grid-template-columns:1fr 1fr;gap:10px}#cs.long{grid-template-columns:1fr}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;min-height:58px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:18px}.choice:hover{border-color:var(--ink)}.choice>i{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px}
+.choice.y{border-color:var(--green)}.choice.y>i{background:var(--green);border-color:var(--green);color:var(--paper)}.choice.n{border-color:var(--bad);color:var(--mute)}.choice.n>i{background:var(--pink);border-color:var(--bad);color:var(--ink)}.choice:disabled{cursor:default}
+#af{display:flex;flex-wrap:wrap;gap:10px}#ans{width:210px;max-width:100%;min-height:56px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:0 16px;font-size:22px}#af .btn{min-height:56px}
+#fb{font-weight:600;min-height:1.5em}#fb.ok{color:var(--green)}#fb.no{color:var(--bad)}
+.act{display:flex;flex-wrap:wrap;gap:10px}
+.sol{border-top:2px dashed var(--line);padding-top:16px;display:grid;gap:8px}
+#gp{background:var(--paper);padding-top:4px}
+@media(max-width:560px){.q td,.q th{padding:5px 9px}.dq{font-size:1.15em}#cs{grid-template-columns:1fr}#clock,#hud .big{font-size:36px}#hud{gap:8px 16px}#hud .btn{padding:0 12px}#hud .st{font-size:15px}}
+</style>
+<div id="hud"><span id="clock" role="timer">3:00</span><span class="st"><span class="big" id="hn">0</span><span id="ht">solved</span></span><button id="quit" class="btn" type="button">End run</button></div>
+<div id="pencil" aria-hidden="true"><span class="er"></span><span class="fe"></span><span class="ba"></span><span class="ti"></span></div>
+<section id="card">
+<div id="tag"></div><div id="q" class="q" aria-live="polite"></div><div id="cs"></div>
+<form id="af"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer" placeholder="Your answer"><button class="btn go">Submit</button></form>
+<p id="fb" role="status"></p>
+<div class="act" id="pa"><button id="nx" class="btn go" type="button">Skip problem</button><button id="so" class="btn" type="button">Show solution</button></div>
+<div id="sol" class="sol" hidden></div>
+</section>
+<div id="gp"><svg id="gplot" height="170" role="img" aria-label="This run plotted against your best run"></svg></div>
+</main>
+
+<main id="over" hidden>
+<style>
+#ov{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 24px;align-items:center}#on{font-size:clamp(96px,19vw,168px);font-weight:800;line-height:.8;letter-spacing:-.04em}#ov p{font-size:19px;margin-top:10px}
+#over .sheet{border:2px solid var(--ink);box-shadow:none}
+#miss{background:var(--paper);border:2px solid var(--ink);border-radius:16px;padding:clamp(18px,3.4vw,34px);display:grid;gap:18px}#miss .ya{font-weight:600}
+#log summary{cursor:pointer;font-weight:600;min-height:44px}#log{background:var(--paper)}#log ol{margin:0;padding-left:30px}#log li{padding:8px 0;border-bottom:1px solid var(--line)}#log li .q{font-size:17px}#log .sec{color:var(--mute);font-size:15px}
+#oh:focus{outline:0}.new #on{color:var(--green)}
+</style>
+<div id="ov"><div id="on">0</div><div><h2 id="oh" tabindex="-1"></h2><p id="op"></p></div></div>
+<div class="act"><button id="again" class="btn go" type="button">Run again</button><button id="drill" class="btn" type="button">Practice this skill</button><button id="oh2" class="btn" type="button">Home</button></div>
+<div class="sheet"><svg id="oplot" height="230" role="img" aria-label="This run compared with your best run"></svg></div>
+<section id="miss"><h3 id="mh"></h3><div id="mq" class="q"></div><p class="ya" id="my"></p><div id="ms" class="sol"></div></section>
+<details id="log"><summary>Problems you solved</summary><ol id="ol"></ol></details>
+</main>
+
+<style>#cd{position:fixed;inset:0;background:var(--field);display:grid;place-content:center;text-align:center;z-index:9;font-size:20px;font-weight:600}#cd b{font-size:200px;font-weight:800;line-height:1}</style>
+<div id="cd" hidden role="status"><b>3</b><span>One wrong answer ends the run</span></div>
+
+<script>
+/* ---------- QUESTIONS ----------
+   Text markup: «…» inline math, ⟦a|b⟧ displayed math (one line per |), {n/d} a stacked fraction.
+   Every question: q text, fig optional, c choices + a index, or no c and a = number, s solution lines. */
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)],NZ=n=>R(1,n)*pick([1,-1]);
+const shuffle=a=>{for(let i=a.length;i>1;){const j=R(0,--i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const fr=(n,d)=>{const g=gcd(n,d)||1;n/=g;d/=g;if(d<0){n=-n;d=-d}return d===1?String(n):`${n<0?'-':''}{${Math.abs(n)}/${d}}`};
+const tm=(k,v='x')=>{k=String(k);return(k==='1'?'':k==='-1'?'-':k)+v};
+const plus=t=>{t=String(t);return t[0]==='-'?` - ${t.slice(1)}`:` + ${t}`};
+const lin=(m,b,v='x')=>tm(m,v)+(String(b)==='0'?'':plus(b));
+const std=(a,b,c)=>`${tm(a)}${plus(tm(b,'y'))} = ${c}`;
+const pt=(x,y)=>`(${x}, ${y})`,usd=n=>'$'+n.toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const mth=s=>esc(s).replace(/&#\d+;|-|[a-zA-Z]|\{([^/}]*)\/([^}]*)\}/g,(t,n,d)=>n!==undefined?`<span class="fr"><span>${mth(n)}</span><span>${mth(d)}</span></span>`:t[0]==='&'?t:t==='-'?'−':`<i>${t}</i>`);
+const html=s=>s.split(/(«[^»]*»|⟦[^⟧]*⟧)/).map(p=>p[0]==='«'?`<span class="m">${mth(p.slice(1,-1))}</span>`:p[0]==='⟦'?`<div class="dq">${p.slice(1,-1).split('|').map(l=>`<div>${mth(l)}</div>`).join('')}</div>`:p.trim()?`<div style="display:inline">${esc(p)}</div>`:p).join('');
+const block=s=>s.split('\n').map(l=>l.startsWith('<')?l:`<div>${html(l)}</div>`).join('');
+// Multiple choice. Numbers are listed in order, as on the test; everything else is shuffled.
+function mc(right,wrong,o){const isN=typeof right==='number',set=[right];for(const w of wrong)if(set.length<4&&!set.includes(w))set.push(w);
+ for(let i=1;isN&&set.length<4;i++)for(const w of[right+i,right-i])if(set.length<4&&!set.includes(w))set.push(w);
+ isN?set.sort((a,b)=>a-b):o?0:shuffle(set);return{c:set.map(v=>isN?`«${v}»`:v),a:set.indexOf(right)}}
+const eqs=(r,w)=>mc(`«${r}»`,w.map(x=>`«${x}»`));
+const tab=(h,xs,ys)=>`<table><tr><th><span class="m">${mth(h[0])}</span></th>${xs.map(x=>`<td>${mth(String(x))}</td>`).join('')}</tr><tr><th><span class="m">${mth(h[1])}</span></th>${ys.map(y=>`<td>${mth(String(y))}</td>`).join('')}</tr></table>`;
+// Coordinate plane from -8 to 8
+function plane(ls,ps=[]){const N=8,X=v=>(v+N)*17+14,Y=v=>(N-v)*17+14;let s='';
+ for(let i=-N;i<=N;i++)s+=`<path d="M${X(i)} ${Y(-N)}V${Y(N)}M${X(-N)} ${Y(i)}H${X(N)}" stroke="var(--${i?'grid':'ink'})" stroke-width="${i?1:1.6}"/>`;
+ for(let i=-6;i<=6;i+=2)if(i)s+=`<text x="${X(i)}" y="${Y(0)+13}" text-anchor="middle">${mth(String(i))}</text><text x="${X(0)-5}" y="${Y(i)+4}" text-anchor="end">${mth(String(i))}</text>`;
+ s+=`<text x="${X(N)+5}" y="${Y(0)+4}">x</text><text x="${X(0)}" y="${Y(N)-4}" text-anchor="middle">y</text>`;
+ ls.forEach(([m,b],i)=>{let a=-N,z=N;if(m){const u=(-N-b)/m,v=(N-b)/m;a=Math.max(a,Math.min(u,v));z=Math.min(z,Math.max(u,v))}s+=`<path d="M${X(a)} ${Y(m*a+b)}L${X(z)} ${Y(m*z+b)}" stroke="var(--${i?'bad':'green'})" stroke-width="3" stroke-linecap="round"/>`});
+ ps.forEach(([x,y])=>s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="4.5" fill="var(--ink)"/>`);
+ return`<svg viewBox="0 0 305 300" role="img" aria-label="Coordinate plane with ${ls.length>1?'two lines':'a line'}">${s}</svg>`}
+const WHO=['Maya','Jordan','Priya','Leo','Sofia','Omar','Grace','Theo','Nadia','Felix'];
+const FEE=[['gym','a one-time sign-up fee','visit','visits'],['bike shop','a flat rental fee','hour','hours'],['pottery studio','a yearly membership fee','class','classes'],['plumber','a fixed service fee','hour','hours'],['climbing center','a one-time gear fee','session','sessions'],['moving company','a flat truck fee','mile','miles']];
+const BUY=[['notebooks','pens'],['muffins','bagels'],['roses','tulips'],['sandwiches','salads'],['posters','stickers'],['T-shirts','hats']];
+const SHOW=[['theater','adult','child'],['museum','general','student'],['stadium','lower-level','upper-level'],['zoo','weekend','weekday']];
+
+const SK={eq:['Equations in one variable','Solve for x, count solutions, find a constant'],fn:['Linear functions','Tables, graphs, function notation, meaning in context'],two:['Lines in the plane','Slope, intercepts, parallel and perpendicular'],sys:['Systems of equations','Substitution, elimination, no-solution constants'],ineq:['Inequalities','Solution sets, limits and maximums']};
+// T[skill] = [levels, generator] pairs
+const T={
+eq:[
+[[1],()=>{const x=NZ(9),a=R(2,9),b=NZ(15);return{q:`What value of «x» satisfies the equation?\n⟦${lin(a,b)} = ${a*x+b}⟧`,a:x,s:[`${b>0?'Subtract '+b+' from':'Add '+-b+' to'} both sides: «${tm(a)} = ${a*x}»`,`Divide by ${a}: «x = ${x}»`]}}],
+[[1,2],()=>{const x=R(2,9),a=R(2,6),b=NZ(12),k=R(2,4);return{q:`If «${lin(a,b)} = ${a*x+b}», what is the value of «${a*k}x»?`,a:a*k*x,s:[`Isolate the «x» term: «${a}x = ${a*x}»`,`Multiply both sides by ${k}: «${a*k}x = ${a*k*x}». There is no need to find «x».`]}}],
+[[1],()=>{const[w,f,u,us]=pick(FEE),r=R(4,18),F=R(3,15)*5,n=R(3,12),who=pick(WHO);return{q:`A ${w} charges ${f} of ${usd(F)} plus ${usd(r)} per ${u}. ${who} paid ${usd(F+r*n)} in total. How many ${us} did ${who} pay for?`,a:n,s:[`Let «n» be the number of ${us}: «${F} + ${r}n = ${F+r*n}»`,`Subtract ${F}: «${r}n = ${r*n}»`,`Divide by ${r}: «n = ${n}»`]}}],
+[[2],()=>{const x=NZ(9),a=R(3,9);let c;do c=NZ(9);while(c===a);const b=NZ(14),d=(a-c)*x+b;return{q:`What is the solution to the equation?\n⟦${lin(a,b)} = ${lin(c,d)}⟧`,a:x,s:[`Collect «x» terms on the left and constants on the right: «${tm(a-c)} = ${d-b}»`,`«x = ${x}»`]}}],
+[[2],()=>{const[p,q]=pick([[2,3],[3,4],[2,5],[3,5],[4,6],[3,6],[4,5]]),l=p*q/gcd(p,q),x=l*R(1,5),k=x/p+x/q;return{q:`What value of «x» satisfies the equation?\n⟦{x/${p}} + {x/${q}} = ${k}⟧`,a:x,s:[`Multiply every term by ${l}, the least common multiple of ${p} and ${q}: «${tm(l/p)} + ${tm(l/q)} = ${k*l}»`,`Combine: «${l/p+l/q}x = ${k*l}», so «x = ${x}»`]}}],
+[[2,3],()=>{const k=R(0,2),m=R(2,6),a=R(2,7),b=NZ(9),A=m*a,B=m*b,c=k===2?A+NZ(4):A,d=k===1?B:B+NZ(9);return{q:`How many solutions does the equation have?\n⟦${m}(${lin(a,b)}) = ${lin(c||1,d)}⟧`,c:['Zero','Exactly one','Exactly two','Infinitely many'],a:[0,3,1][k],s:[`Distribute on the left: «${lin(A,B)}»`,['The «x» coefficients match but the constants differ, so no value of «x» works.','Both sides are identical, so every value of «x» works.','The «x» coefficients differ, so exactly one value of «x» works.'][k]]}}],
+[[3],()=>{const x=NZ(9),a=R(2,7),h=NZ(8),e=NZ(10);let c;do c=NZ(9);while(c===a);const d=a*(x+h)+e-c*x;return{q:`What is the solution to the equation?\n⟦${a}(${lin(1,h)})${plus(e)} = ${lin(c,d)}⟧`,a:x,s:[`Distribute and combine: «${lin(a,a*h+e)} = ${lin(c,d)}»`,`Collect terms: «${tm(a-c)} = ${d-a*h-e}»`,`«x = ${x}»`]}}],
+[[3],()=>{const m=R(2,7),a=R(2,8),b=NZ(9);let d;do d=NZ(20);while(d===m*b);return{q:`In the equation, «k» is a constant. If the equation has no solution, what is the value of «k»?\n⟦${lin('k',d)} = ${m}(${lin(a,b)})⟧`,a:m*a,s:[`Distribute on the right: «${lin(m*a,m*b)}»`,`No solution means equal «x» coefficients with different constants, so «k = ${m*a}»`]}}],
+[[3],()=>{const h=NZ(9),a=R(5,12),b=R(2,a-2),v=R(2,9);return{q:`What is the value of «${lin(1,h)}»?\n⟦${a}(${lin(1,h)}) - ${b}(${lin(1,h)}) = ${(a-b)*v}⟧`,a:v,s:[`Treat «${lin(1,h)}» as one quantity: «${a} - ${b} = ${a-b}» of them equal «${(a-b)*v}»`,`Divide by ${a-b}: «${lin(1,h)} = ${v}»`]}}],
+],
+fn:[
+[[1],()=>{const m=NZ(9),b=NZ(15),x=NZ(8);return{q:`The function «f» is defined by «f(x) = ${lin(m,b)}». What is the value of «f(${x})»?`,a:m*x+b,s:[`Replace «x» with «${x}»: «f(${x}) = ${m}(${x})${plus(b)}»`,`«f(${x}) = ${m*x+b}»`]}}],
+[[1],()=>{const m=NZ(9),b=NZ(15),x=NZ(9);return{q:`The function «g» is defined by «g(x) = ${lin(m,b)}». For what value of «x» does «g(x) = ${m*x+b}»?`,a:x,s:[`Set the rule equal to «${m*x+b}»: «${lin(m,b)} = ${m*x+b}»`,`«${tm(m)} = ${m*x}», so «x = ${x}»`]}}],
+[[1],()=>{const m=pick([-2,-1,1,2]),b=NZ(5),z=R(0,1);return{q:`The graph of «y = f(x)» is shown. What is ${z?`the value of «f(0)»`:'the slope of the line'}?`,fig:plane([[m,b]],[[0,b]]),...(z?mc(b,[-b,m,m+b]):mc(m,[-m,b,m*2])),s:z?[`«f(0)» is the height of the line at «x = 0», the «y»-intercept.`,`The line crosses the «y»-axis at «${b}».`]:[`From «${pt(0,b)}», moving 1 unit right changes «y» by «${m}».`,`The slope is «${m}».`]}}],
+[[2],()=>{const m=NZ(7),b=NZ(12),x=R(-3,2),st=R(1,3),xs=[x,x+st,x+2*st,x+3*st];return{q:`The table shows four values of «x» and their corresponding values of «f(x)» for the linear function «f». Which equation defines «f»?\n${tab(['x','f(x)'],xs,xs.map(v=>m*v+b))}`,...eqs(`f(x) = ${lin(m,b)}`,[`f(x) = ${lin(-m,b)}`,`f(x) = ${lin(m,-b)}`,`f(x) = ${lin(-m,-b)}`]),s:[`Slope: «{${m*st}/${st}} = ${m}», the change in «f(x)» over the change in «x».`,`Use «${pt(x,m*x+b)}»: «${m*x+b} = ${m}(${x}) + b», so «b = ${b}»`,`«f(x) = ${lin(m,b)}»`]}}],
+[[2],()=>{const[w,f,u,us]=pick(FEE),r=R(4,30),F=R(4,20)*5,z=R(0,1),n=z?F:r,one=us.replace(/s$/,'').replace('classe','class');return{q:`A ${w} charges ${f} plus a constant rate per ${u}. The function «C(n) = ${r}n + ${F}» gives the total cost, in dollars, for «n» ${us}. What is the best interpretation of ${n} in this context?`,...mc(z?`The cost before any ${us} are added, in dollars`:`The added cost of each ${one}, in dollars`,[z?`The added cost of each ${one}, in dollars`:`The cost before any ${us} are added, in dollars`,`The total cost of ${n} ${us}, in dollars`,`The number of ${us} included in the total cost`]),s:[z?`When «n = 0», «C(0) = ${F}». That is ${f}.`:`Each time «n» goes up by 1, «C(n)» goes up by ${r}. That is the cost per ${u}.`]}}],
+[[2,3],()=>{const m=NZ(6),b=NZ(12),p=R(1,4),q=p+R(2,4),t=q+R(3,8);return{q:`For the linear function «f», «f(${p}) = ${m*p+b}» and «f(${q}) = ${m*q+b}». What is the value of «f(${t})»?`,a:m*t+b,s:[`Slope: «{${m*(q-p)}/${q-p}} = ${m}»`,`From «x = ${q}» to «x = ${t}» is ${t-q} steps, so «f(${t}) = ${m*q+b} + ${t-q}(${m})»`,`«f(${t}) = ${m*t+b}»`]}}],
+[[3],()=>{const m=NZ(6),b=NZ(9),h=R(1,6),k=NZ(9),v=b-m*h+k;return{q:`The function «f» is defined by «f(x) = ${lin(m,b)}», and «g(x) = f(x - ${h})${plus(k)}». What is the «y»-coordinate of the «y»-intercept of the graph of «y = g(x)»?`,a:v,s:[`The «y»-intercept is «g(0) = f(-${h})${plus(k)}»`,`«f(-${h}) = ${m}(-${h})${plus(b)} = ${b-m*h}»`,`«g(0) = ${b-m*h}${plus(k)} = ${v}»`]}}],
+[[3],()=>{const c0=R(4,12)*10,r=R(2,9),t1=R(3,8),t2=t1+R(3,9),w=pick([['A candle','height, in millimeters,','minutes after it is lit'],['A water tank','volume, in gallons,','minutes after draining begins'],['A phone','charge, in minutes of battery life left,','minutes after unplugging']]),A=c0+r*t2;return{q:`${w[0]}'s ${w[1]} decreases at a constant rate. It is ${A-r*t1} at ${t1} ${w[2]} and ${A-r*t2} at ${t2} ${w[2]}. What was it at 0 minutes?`,a:A,s:[`Rate: «{${r*(t2-t1)}/${t2-t1}} = ${r}» lost per minute.`,`Go back ${t1} minutes: «${A-r*t1} + ${r}(${t1}) = ${A}»`]}}],
+],
+two:[
+[[1],()=>{const m=NZ(4),x=NZ(6),y=NZ(9),d=R(1,5);return{q:`What is the slope of the line that passes through «${pt(x,y)}» and «${pt(x+d,y+m*d)}» in the «xy»-plane?`,a:m,s:[`Slope is change in «y» over change in «x»: «{${m*d}/${d}} = ${m}»`]}}],
+[[1],()=>{const a=R(2,9),b=R(2,9),X=NZ(8),z=R(0,1),c=(z?b:a)*X,v=z?'y':'x',o=z?'x':'y';return{q:`A line in the «xy»-plane is given by «${std(a,b,c)}». What is the «${v}»-coordinate of its «${v}»-intercept?`,a:X,s:[`On the «${v}»-axis, «${o} = 0»: «${z?b:a}${v} = ${c}»`,`«${v} = ${X}»`]}}],
+[[1,2],()=>{const[p,q]=pick(BUY);let a=R(2,9),b;do b=R(2,14);while(b===a);const t=a*R(3,9)+b*R(3,9),who=pick(WHO);return{q:`${who} spends a total of ${usd(t)} on ${p} that cost ${usd(a)} each and ${q} that cost ${usd(b)} each. Which equation represents this, where «x» is the number of ${p} and «y» is the number of ${q}?`,...eqs(std(a,b,t),[std(b,a,t),`x + y = ${t}`,`${a+b}(x + y) = ${t}`]),s:[`${p} cost «${a}x» dollars and ${q} cost «${b}y» dollars.`,`Together: «${std(a,b,t)}»`]}}],
+[[2],()=>{const m=NZ(5),x=NZ(6),b=NZ(12);return{q:`A line in the «xy»-plane has slope «${m}» and passes through the point «${pt(x,m*x+b)}». What is the «y»-coordinate of its «y»-intercept?`,a:b,s:[`Use «y = mx + b»: «${m*x+b} = ${m}(${x}) + b»`,`«b = ${m*x+b} - (${m*x}) = ${b}»`]}}],
+[[1,2],()=>{const m=pick([-3,-2,2,3]),b=NZ(5);return{q:'Which equation defines the line shown?',fig:plane([[m,b]]),...eqs(`y = ${lin(m,b)}`,[`y = ${lin(-m,b)}`,`y = ${lin(m,-b)}`,`y = ${lin(fr(1,m),b)}`]),s:[`The line crosses the «y»-axis at «${b}».`,`It ${m>0?'rises':'falls'} ${Math.abs(m)} units for each unit to the right, so the slope is «${m}».`,`«y = ${lin(m,b)}»`]}}],
+[[2,3],()=>{const m=NZ(5),x=NZ(5),b=NZ(9);let b0;do b0=NZ(9);while(b0===b);const y=m*x+b,w=[`y = ${lin(m,b0)}`,`y = ${lin(-m,y+m*x)}`,`y = ${lin(m,-b)}`,`y = ${lin(m,y)}`,`y = ${lin(-m,b)}`];return{q:`Line «p» is parallel to the line «y = ${lin(m,b0)}» and passes through «${pt(x,y)}». Which equation defines line «p»?`,...eqs(`y = ${lin(m,b)}`,w),s:[`Parallel lines have equal slopes, so the slope is «${m}».`,`Substitute the point: «${y} = ${m}(${x}) + b», so «b = ${b}»`,`«y = ${lin(m,b)}»`]}}],
+[[3],()=>{const a=R(2,9);let b;do b=NZ(9);while(Math.abs(b)===a);const c=R(5,40);return{q:`Line «k» is perpendicular to the line «${std(a,b,c)}» in the «xy»-plane. What is the slope of line «k»?`,a:b/a,as:fr(b,a),s:[`Solve for «y»: the given slope is «${fr(-a,b)}».`,`A perpendicular line has the negative reciprocal slope: «${fr(b,a)}»`]}}],
+[[2,3],()=>{const d=R(2,5),n=pick([1,2,3,4,5].filter(v=>gcd(v,d)===1))*pick([1,-1]),x=NZ(6),y=NZ(8),k=pick([1,2,3]),X=x+d*k;return{q:`A line with slope «${fr(n,d)}» passes through the points «${pt(x,y)}» and «(k, ${y+n*k})». What is the value of «k»?`,a:X,s:[`The change in «y» is «${n*k}».`,`Slope is «{${n*k}/k - (${x})}» «= ${fr(n,d)}», so «k - (${x}) = ${d*k}»`,`«k = ${X}»`]}}],
+],
+sys:[
+[[1],()=>{const x=NZ(9),y=NZ(12),m=R(2,7),b=y-m*x;return{q:`The solution to the system of equations is «(x, y)». What is the value of «x»?\n⟦y = ${lin(m,b)}|y = ${y}⟧`,a:x,s:[`Both expressions equal «y»: «${lin(m,b)} = ${y}»`,`«${m}x = ${y-b}», so «x = ${x}»`]}}],
+[[1],()=>{let a,b;do{a=pick([1,2,-1,-2]);b=pick([1,2,-1,-2])}while(a===b);const x=NZ(3);let y;do y=NZ(4);while(y===x);return{q:`The graph of a system of two linear equations is shown. What is the solution «(x, y)» to the system?`,fig:plane([[a,y-a*x],[b,y-b*x]]),...eqs(pt(x,y),[pt(y,x),pt(-x,y),pt(x,-y),pt(-x,-y)]),s:[`The solution is where the lines cross.`,`They cross at «${pt(x,y)}».`]}}],
+[[1,2],()=>{const x=NZ(8),y=NZ(8),a=R(2,7),b=R(1,6),c=R(1,6),z=R(0,1);return z?{q:`The solution to the system of equations is «(x, y)». What is the value of «y»?\n⟦${std(a,b,a*x+b*y)}|${std(a,-c,a*x-c*y)}⟧`,a:y,s:[`Subtract the second equation from the first to cancel «x»: «${tm(b+c,'y')} = ${(b+c)*y}»`,`«y = ${y}»`]}:{q:`The solution to the system of equations is «(x, y)». What is the value of «x»?\n⟦${std(a,b,a*x+b*y)}|${std(c,-b,c*x-b*y)}⟧`,a:x,s:[`Add the equations to cancel «y»: «${tm(a+c)} = ${(a+c)*x}»`,`«x = ${x}»`]}}],
+[[2],()=>{const[p,q]=pick(BUY);let a=R(2,9),b;do b=R(2,12);while(b===a);const x=R(3,12);let y;do y=R(3,12);while(y===x);const N=x+y,t=a*x+b*y,o=(l,r)=>`⟦${l}|${r}⟧`;return{q:`A customer buys a total of ${N} ${p} and ${q} for ${usd(t)}. Each of the ${p} costs ${usd(a)} and each of the ${q} costs ${usd(b)}. Which system represents this, where «x» is the number of ${p} and «y» is the number of ${q}?`,...mc(o(`x + y = ${N}`,std(a,b,t)),[o(`x + y = ${N}`,std(b,a,t)),o(`x + y = ${t}`,std(a,b,N)),o(`x + y = ${t}`,std(b,a,N))]),s:[`Counting items: «x + y = ${N}»`,`Adding cost: «${std(a,b,t)}»`]}}],
+[[2,3],()=>{const[w,p,q]=pick(SHOW),A=R(12,30),B=R(5,A-3),a=R(15,90);let b;do b=R(15,90);while(b===a);const N=a+b,t=A*a+B*b;return{q:`A ${w} sold ${N} tickets for a total of ${usd(t)}. Each ${p} ticket cost ${usd(A)} and each ${q} ticket cost ${usd(B)}. How many ${p} tickets were sold?`,a,s:[`Let «a» be ${p} tickets, so «${N} - a» are ${q} tickets.`,`«${A}a + ${B}(${N} - a) = ${t}»`,`«${tm(A-B,'a')} = ${t-B*N}», so «a = ${a}»`]}}],
+[[2,3],()=>{const k=R(0,2),a=R(1,5),b=NZ(5),c=NZ(12),m=R(2,4),B=k===2?b*m+NZ(3):b*m,C=k===1?c*m:c*m+NZ(9);return{q:`How many solutions does the system of equations have?\n⟦${std(a,b,c)}|${std(a*m,B||9,C)}⟧`,c:['Zero','Exactly one','Exactly two','Infinitely many'],a:[0,3,1][k],s:[`Multiply the first equation by ${m}: «${std(a*m,b*m,c*m)}»`,['The left sides match but the right sides differ. The lines are parallel, so there are no solutions.','This is the second equation. They are the same line, so there are infinitely many solutions.','The «y» coefficients differ, so the lines have different slopes and cross exactly once.'][k]]}}],
+[[3],()=>{const a=R(2,7),b=NZ(7),k=R(2,5),c=NZ(15);let e;do e=NZ(20);while(e===c*k);return{q:`In the system of equations, «c» is a constant. If the system has no solution, what is the value of «c»?\n⟦${std(a,b,c)}|${tm(a*k)} + cy = ${e}⟧`,a:b*k,s:[`No solution means parallel lines, so the coefficients are proportional.`,`The «x» coefficient is multiplied by ${k}, so «c = ${k}(${b}) = ${b*k}»`]}}],
+[[3],()=>{const x=NZ(9),y=NZ(9),a=R(2,8);let b;do b=R(1,8);while(b===a);const z=R(0,1),p=a*x+b*y,q=b*x+a*y;return{q:`If «(x, y)» is the solution to the system of equations, what is the value of «x ${z?'-':'+'} y»?\n⟦${std(a,b,p)}|${std(b,a,q)}⟧`,a:z?x-y:x+y,s:z?[`Subtract the second equation from the first: «${tm(a-b)}${plus(tm(b-a,'y'))} = ${p-q}»`,`Divide by «${a-b}»: «x - y = ${x-y}»`]:[`Add the equations: «${a+b}x + ${a+b}y = ${p+q}»`,`Divide by ${a+b}: «x + y = ${x+y}»`]}}],
+],
+ineq:[
+[[1,2,3],L=>{const x=NZ(9),a=R(2,8)*(L===1?1:-1),b=NZ(12),[s,f]=pick([['<','>'],['>','<'],['≤','≥'],['≥','≤']]),r=a<0?f:s,o=r===s?f:s,p=L===3;return{q:`Which inequality describes all solutions?\n⟦${p?`${a}(${lin(1,b)})`:lin(a,b)} ${s} ${p?a*(x+b):a*x+b}⟧`,...eqs(`x ${r} ${x}`,[`x ${o} ${x}`,`x ${r} ${-x}`,`x ${o} ${-x}`]),s:[p?`Divide by «${a}» and flip the sign: «${lin(1,b)} ${r} ${x+b}»`:`Isolate the «x» term: «${tm(a)} ${s} ${a*x}»`,p?`${b>0?'Subtract '+b:'Add '+-b}: «x ${r} ${x}»`:`Divide by «${a}»${a<0?', which flips the sign':''}: «x ${r} ${x}»`]}}],
+[[1],()=>{const who=pick(WHO),[p]=pick(BUY),r=R(2,12),F=R(3,12)*5,B=F+r*R(5,15)+R(0,3);return{q:`${who} has ${usd(B)} to spend on ${p} that cost ${usd(r)} each, plus a delivery charge of ${usd(F)}. Which inequality represents the number of ${p}, «x», ${who} can buy?`,...eqs(`${lin(r,F)} ≤ ${B}`,[`${lin(r,F)} ≥ ${B}`,`${lin(F,r)} ≤ ${B}`,`${lin(r,-F)} ≤ ${B}`]),s:[`The total cost is «${lin(r,F)}» dollars.`,`It can be at most ${usd(B)}: «${lin(r,F)} ≤ ${B}»`]}}],
+[[1,2],()=>{const[w,f,u,us]=pick(FEE),r=R(6,24),F=R(3,15)*5,n=R(4,14),B=F+r*n+R(1,r-1),who=pick(WHO);return{q:`A ${w} charges ${f} of ${usd(F)} plus ${usd(r)} per ${u}. ${who} can spend at most ${usd(B)}. What is the greatest whole number of ${us} ${who} can afford?`,a:n,s:[`«${F} + ${r}n ≤ ${B}», so «${r}n ≤ ${B-F}»`,`«n ≤ ${((B-F)/r).toFixed(2)}» (rounded). Only whole ${us} count, so the answer is ${n}.`]}}],
+[[2],()=>{const a=R(3,9),n=NZ(9),b=NZ(12),k=R(1,a-1),z=R(0,1),c=z?a*n+k+b:a*n-k+b;return{q:`What is the ${z?'greatest':'least'} integer value of «x» that satisfies the inequality?\n⟦${lin(a,b)} ${z?'<':'>'} ${c}⟧`,a:n,s:[`«${tm(a)} ${z?'<':'>'} ${c-b}», so «x ${z?'<':'>'} ${fr(c-b,a)}»`,`The ${z?'greatest':'least'} integer ${z?'below':'above'} that is «${n}».`]}}],
+[[2,3],()=>{let m,b,n,c,A;const ok=([x,y])=>y>m*x+b&&y<n*x+c;let P,W;do{m=NZ(3);b=NZ(6);do n=NZ(3);while(n===m);c=NZ(6);A=[];for(let x=-5;x<=5;x++)for(let y=-6;y<=6;y++)A.push([x,y]);P=shuffle(A.filter(ok))[0];W=shuffle(A.filter(p=>!ok(p)&&(p[1]>m*p[0]+b||p[1]<n*p[0]+c))).slice(0,3)}while(!P||W.length<3);return{q:`Which point «(x, y)» is a solution to the system of inequalities?\n⟦y > ${lin(m,b)}|y < ${lin(n,c)}⟧`,...eqs(pt(...P),W.map(p=>pt(...p))),s:[`Test each point in both inequalities. For «${pt(...P)}»:`,`«${P[1]} > ${m*P[0]+b}» is true and «${P[1]} < ${n*P[0]+c}» is true.`,`Each other point fails at least one.`]}}],
+[[3],()=>{const a=R(1,6),c=R(1,6),x=NZ(6),y=R(-8,14);return{q:`The point «(x, y)» is a solution to the system of inequalities. What is the greatest possible value of «y»?\n⟦y ≤ ${lin(-a,y+a*x)}|y ≤ ${lin(c,y-c*x)}⟧`,a:y,s:[`One boundary falls and the other rises, so «y» is greatest where they cross.`,`«${lin(-a,y+a*x)} = ${lin(c,y-c*x)}» gives «x = ${x}»`,`At «x = ${x}», «y = ${y}»`]}}],
+],
+};
+let last='';
+function make(k,L){const o=T[k].filter(t=>t[0].includes(L));let t;do t=pick(o);while(o.length>1&&k+T[k].indexOf(t)===last);last=k+T[k].indexOf(t);const p=t[1](L);p.k=k;p.L=L;p.show=p.c?p.c[p.a]:`«${p.as||p.a}»`;return p}
+function num(t){t=t.replace(/[−–]/g,'-').replace(/^\s*[a-z]\s*=/i,'').replace(/[\s$,%]/g,'');if(!/^[-+]?(\d+(\.\d*)?|\.\d+)(\/-?\d*\.?\d+)?$/.test(t))return NaN;const[p,q]=t.split('/');return q?p/q:+p}
+const same=(v,a)=>Math.abs(v-a)<(Number.isInteger(a)?1e-9:.001);
+/* END QUESTIONS */
+</script>
+
+<script>
+{
+const $=i=>document.getElementById(i),RUN=180000,LV=['','Easy','Medium','Hard'],KEY='sat-sprint-v1';
+const blank=()=>({epoch:0,pts:0,ans:0,right:0,first:0,streak:0,top:0,best:{n:0,t:[]},runs:[],sk:{},lev:1,snd:true});
+let D=blank(),remote=null,S={view:'home'},tick=0,qAt=0,bag=[];
+/* ---------- saving: this browser always, the viewer's private account storage when available ---------- */
+function clean(o){const b=blank();if(!o||typeof o!=='object')o={};for(const k in b)if(typeof b[k]==='number'&&Number.isFinite(o[k]))b[k]=o[k];if(o.snd===false)b.snd=false;
+ if(o.best&&o.best.n>0)b.best={n:+o.best.n||0,t:(o.best.t||[]).map(Number)};b.runs=(Array.isArray(o.runs)?o.runs:[]).map(r=>({n:+r.n||0})).slice(-14);for(const k in SK)b.sk[k]=(o.sk&&Array.isArray(o.sk[k])?o.sk[k]:[]).map(x=>x?1:0).slice(-10);return b}
+try{D=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){D=clean(null)}
+let busy=false,again=false;
+async function push(){if(!remote)return;if(busy){again=true;return}busy=true;try{await remote.set(JSON.parse(JSON.stringify(D)));$('where').textContent='Saved to your account, so it follows you between devices.'}catch(e){$('where').textContent='Saved in this browser.'}busy=false;if(again){again=false;push()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}push()}
+(async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;const ref=db.doc('data/users/'+id+'/progress'),s=await ref.get();
+ if(!s.exists&&s.metadata?.fromCache)return;
+ if(s.exists){const o=clean(s.data());if(o.epoch>D.epoch)D=o;else if(o.epoch===D.epoch){const b=o.best.n>D.best.n?o.best:D.best;if(o.ans>D.ans)D=o;D.best=b}}
+ remote=ref;save();if(S.view==='home')home();else head()}catch(e){}})();
+/* ---------- sound ---------- */
+let ac;function beep(fs,d=.09){if(!D.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d*1.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*1.7)})}catch(e){}}
+/* ---------- graphs ---------- */
+function pen(x,y,lean){return`<g transform="translate(${x} ${y}) rotate(${lean})"><path d="M0 0L30-10V10Z" fill="#edc18f"/><path d="M0 0L11-3.7V3.7Z" fill="#25262d"/><path d="M30-10H132V-3H30Z" fill="#ffdc70"/><path d="M30-3H132V4H30Z" fill="#ffc72c"/><path d="M30 4H132V10H30Z" fill="#dc9d0c"/><path d="M132-10H150V10H132Z" fill="#0b6a45"/><path d="M137-10V10M144-10V10" stroke="#7fc9a3" stroke-width="2"/><path d="M150-10H162Q170-10 170 0T162 10H150Z" fill="#ff8fa3"/></g>`}
+function plot(id,o){const el=$(id),W=el.clientWidth,H=+el.getAttribute('height');if(!W)return;const l=30,r=14,t=16,b=28,mx=o.max,X=ms=>l+(W-l-r)*ms/RUN,Y=n=>H-b-(H-b-t)*n/mx;let s='';
+ const st=mx>30?10:mx>12?5:mx>6?2:1;
+ for(let i=0;i<=12;i++)s+=`<path d="M${X(i*15000)} ${t}V${H-b}" stroke="var(--grid)"/>`;
+ for(let n=0;n<=mx;n+=st)s+=`<path d="M${l} ${Y(n)}H${W-r}" stroke="var(--grid)"/><text x="${l-8}" y="${Y(n)+5}" text-anchor="end">${n}</text>`;
+ for(let i=1;i<4;i++)s+=`<text x="${X(i*60000)}" y="${H-7}" text-anchor="${i===3?'end':'middle'}">${i} min</text>`;
+ s+=`<path d="M${l} ${t-6}V${H-b}H${W-r}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ const ln=(ts,c,w,da='')=>`<polyline points="${[[0,0],...ts.map((v,i)=>[v,i+1])].map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${da}/>`;
+ (o.rays||[]).forEach(n=>{s+=`<path d="M${X(0)} ${Y(0)}L${X(RUN)} ${Y(n)}" stroke="var(--line)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>`;s+=`<text x="${X(RUN)-4}" y="${Y(n)+16+66*(Y(0)-Y(n))/(X(RUN)-X(0))}" text-anchor="end">${n} solved</text>`});
+ if(o.ghost?.length)s+=ln(o.ghost,'var(--line)',3,'stroke-dasharray="7 6"')+(o.gl?`<text x="${Math.min(X(o.ghost.at(-1))+8,W-76)}" y="${Math.max(Y(o.ghost.length)-8,12)}">best run</text>`:'');
+ if(o.now)s+=`<path d="M${X(o.now)} ${t}V${H-b}" stroke="var(--bad)" stroke-width="2"/>`;
+ const ts=o.run||[];if(ts.length)s+=ln(ts,'var(--green)',4)+ts.map((v,i)=>`<circle cx="${X(v)}" cy="${Y(i+1)}" r="${ts.length>25?3:4.5}" fill="var(--green)"/>`).join('');
+ if(o.pen){const x=ts.length?X(ts.at(-1)):X(0),y=ts.length?Y(ts.length):Y(0);s+=pen(x,y,x>W*.42?-128:-58)}
+ el.innerHTML=s}
+/* ---------- home ---------- */
+const mult=()=>D.streak>=10?3:D.streak>=5?2:1;
+function head(){const L=Math.floor(Math.sqrt(D.pts/50))+1,a=50*(L-1)**2,b=50*L*L;$('lvt').textContent='Level '+L;$('pts').textContent=D.pts.toLocaleString('en-US')+' points';$('lvl').style.setProperty('--p',100*(D.pts-a)/(b-a)+'%');$('snd').textContent=D.snd?'Sound on':'Sound off'}
+function show(v){S.view=v;for(const i of['home','game','over'])$(i).hidden=i!==v;$('top').hidden=v==='game';scrollTo(0,0)}
+function hplot(){plot('hplot',{max:Math.max(24,Math.ceil(D.best.n*1.25)),run:D.best.t,rays:D.best.n>30?[]:[10,20],pen:1})}
+function home(){show('home');head();$('hsn').textContent=D.best.n;$('hst').textContent=D.best.n?'High score, drawn on the graph':'High score. Your first run sets it.';hplot();
+ $('skills').innerHTML=[['mix',['All five skills','A shuffled mix, like the real test']],...Object.entries(SK)].map(([k,[n,d]])=>{const h=D.sk[k];return`<div class="sk"><div><h3>${n}</h3><p class="mute">${d}</p></div>${h?`<div class="bub" role="img" aria-label="${h.filter(x=>x).length} right of last ${h.length}">${Array.from({length:10},(_,i)=>`<i class="${h[i]===1?'r':h[i]===0?'w':''}"></i>`).join('')}</div>`:'<span></span>'}<button type="button" class="btn ${h?'':'go'}" data-k="${k}" aria-label="Practice ${n}">Practice</button></div>`}).join('');
+ document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===D.lev));
+ $('s1').textContent=D.right.toLocaleString('en-US');$('s2').textContent=D.ans?Math.round(100*D.first/D.ans)+'%':'–';$('s3').textContent=D.top;
+ const m=Math.max(1,...D.runs.map(r=>r.n));$('bars').innerHTML=D.runs.length?D.runs.map(r=>`<div class="${r.n&&r.n===D.best.n?'top':''}" style="height:${84*r.n/m}%"><span>${r.n}</span></div>`).join(''):'<p>Each finished run adds a bar here, so you can watch your scores climb.</p>';askReset(false)}
+function askReset(on){$('rst').hidden=on;$('rst2').hidden=$('rst3').hidden=!on}
+/* ---------- shared question flow ---------- */
+function nextSkill(){if(S.k&&S.k!=='mix')return S.k;if(!bag.length)bag=shuffle(Object.keys(SK));return bag.pop()}
+function fill(p,el){el.innerHTML=block(p.q)+(p.fig?`<div class="fig">${p.fig}</div>`:'')}
+const solve=p=>p.s.map(l=>`<div>${html(l)}</div>`).join('');
+function ask(){const n=S.run?S.run.t.length:0;S.p=make(nextSkill(),S.run?(n<5?1:n<12?2:3):D.lev);S.tried=S.done=false;S.wrong=[];draw()}
+function draw(){const p=S.p;qAt=Date.now();$('tag').textContent=SK[p.k][0]+', '+LV[p.L].toLowerCase();fill(p,$('q'));$('af').hidden=!!p.c;$('ans').value='';
+ $('cs').innerHTML=(p.c||[]).map((c,i)=>`<button type="button" class="choice" data-i="${i}"><i>${'ABCD'[i]}</i><span>${html(c)}</span></button>`).join('');$('cs').hidden=!p.c;$('cs').className=p.c&&p.c.some(c=>c.replace(/[«»]/g,'').length>30&&c[0]!=='⟦')?'long':'';
+ $('fb').textContent='';$('sol').hidden=true;$('pa').hidden=!!S.run;$('nx').textContent=S.done?'Next problem':'Skip problem';hud();if(!p.c)$('ans').focus({preventScroll:true});else document.activeElement?.blur?.()}
+function score(ok){const p=S.p;D.ans++;(D.sk[p.k]=D.sk[p.k]||[]).push(ok?1:0);D.sk[p.k]=D.sk[p.k].slice(-10);let g=0;if(ok){D.right++;D.first++;D.streak++;D.top=Math.max(D.top,D.streak);g=p.L*10*mult();D.pts+=g}else D.streak=0;return g}
+function flash(c){const e=$('card');e.classList.remove('hit','nope');void e.offsetWidth;e.classList.add(c)}
+function answer(v,i){const p=S.p;if(S.view!=='game'||S.done)return;const ok=p.c?i===p.a:same(v,p.a),mine=p.c?p.c[i]:$('ans').value.trim();
+ if(S.run){const el=Date.now()-S.run.at;if(el>=RUN)return finish('time');
+  if(!ok){score(false);S.run.mine={c:!!p.c,v:mine};return finish('wrong')}
+  S.run.gain+=score(true);S.run.t.push(el);S.run.log.push({q:p.q,fig:p.fig,show:p.show,ms:Date.now()-qAt});save();beep([440*2**(Math.min(S.run.t.length,24)/12)]);flash('hit');return ask()}
+ if(ok){let g=0;if(!S.tried)g=score(true);else D.right++;S.tried=S.done=true;save();beep([523,784]);flash('hit');$('fb').className='ok';$('fb').textContent=g?`Correct. +${g} points${mult()>1?` with a ${mult()}x streak bonus`:''}.`:'Correct. Points are for first tries only.';mark();$('nx').textContent='Next problem';hud();$('nx').focus({preventScroll:true})}
+ else{if(!S.tried){score(false);save()}S.tried=true;S.wrong.push(i);beep([196,147]);flash('nope');$('fb').className='no';$('fb').textContent='Not quite. Try again, or open the solution.';mark();hud();if(!p.c)$('ans').select()}}
+function mark(){document.querySelectorAll('#cs .choice').forEach((b,i)=>{if(S.wrong.includes(i)){b.classList.add('n');b.disabled=true}if(S.done){b.disabled=true;if(i===S.p.a)b.classList.add('y')}})}
+/* ---------- heads-up display ---------- */
+function hud(){const r=S.run;$('pencil').hidden=$('gp').hidden=$('clock').hidden=!r;$('quit').textContent=r?'End run':'Finish practice';
+ if(!r){$('hn').textContent=D.streak;$('ht').textContent=`in a row${mult()>1?`, ${mult()}x points`:D.streak?`, 2x points at 5`:''}`;return}
+ const el=Math.min(RUN,Date.now()-r.at),left=Math.ceil((RUN-el)/1000);$('clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('clock').className=left<=20?'low':'';$('pencil').style.setProperty('--p',1-el/RUN);
+ const n=r.t.length,g=D.best.t.filter(t=>t<=el).length;$('hn').textContent=n;$('ht').textContent=!D.best.n?'solved':n>D.best.n?'solved, a new high score':n===g?`level with your best run (${D.best.n})`:Math.abs(n-g)+(n>g?' ahead of':' behind')+` your best run (${D.best.n})`;
+ plot('gplot',{max:Math.max(6,D.best.n+1,n+2),run:r.t,ghost:D.best.t,gl:1,now:Math.max(1,el)})}
+/* ---------- 3-minute run ---------- */
+let cdT;
+function begin(){if(cdT)return;let n=3;const b=$('cd').firstElementChild;b.textContent=n;$('cd').hidden=false;beep([330]);cdT=setInterval(()=>{if(--n){b.textContent=n;beep([330]);return}clearInterval(cdT);cdT=0;$('cd').hidden=true;beep([660]);S={view:'game',k:'mix',run:{at:Date.now(),t:[],log:[],gain:0}};bag=[];show('game');ask();clock()},750)}
+function clock(){clearInterval(tick);let ls=99;tick=setInterval(()=>{if(!S.run||S.view!=='game')return clearInterval(tick);const left=RUN-(Date.now()-S.run.at);if(left<=0)return finish('time');hud();const s=Math.ceil(left/1000);if(s<=5&&s<ls){ls=s;beep([880],.05)}},200)}
+function finish(why){clearInterval(tick);const r=S.run,n=r.t.length,old=D.best;r.why=why;r.old=old;r.new=n>old.n;if(r.new)D.best={n,t:r.t};D.runs.push({n});D.runs=D.runs.slice(-14);save();beep(r.new?[523,659,784,1047]:why==='wrong'?[220,165]:[440,330]);over()}
+function over(){const r=S.run,n=r.t.length,p=S.p;show('over');head();$('over').className=r.new?'new':'';$('on').textContent=n;$('oh').textContent=r.new?'New high score':r.why==='time'?'Time':r.why==='wrong'?'Run over':'Run ended';
+ const u=n===1?'problem':'problems',gap=r.old.n-n;$('op').textContent=`${n} ${u} solved, +${r.gain} points. `+(r.new?(r.old.n?`You beat your old best of ${r.old.n}.`:'That is the one to beat.'):gap?`${gap} short of your best, ${r.old.n}.`:n?'You tied your best.':'');
+ plot('oplot',{max:Math.max(6,n+1,r.old.n+1),run:r.t,ghost:r.old.t,gl:1});
+ $('mh').textContent=r.why==='wrong'?'The one that ended it':'The one you were on';fill(p,$('mq'));$('my').innerHTML=(r.mine?`You answered ${r.mine.c?html(r.mine.v):esc(r.mine.v)}. `:'')+`Correct answer: ${html(p.show)}`;$('ms').innerHTML=solve(p);
+ $('log').hidden=!n;$('ol').innerHTML=r.log.map(q=>`<li><div class="q">${block(q.q)}${q.fig?`<div class="fig">${q.fig}</div>`:''}</div>Answer: ${html(q.show)} <span class="sec">in ${(q.ms/1000).toFixed(1)} seconds</span></li>`).join('');$('oh').focus({preventScroll:true})}
+/* ---------- controls ---------- */
+function practice(k){S={view:'game',k};bag=[];show('game');ask()}
+$('start').onclick=$('again').onclick=begin;$('oh2').onclick=home;
+$('drill').onclick=()=>{D.lev=S.p.L;practice(S.p.k)};
+$('quit').onclick=()=>S.run?finish('quit'):home();
+$('skills').onclick=e=>{const b=e.target.closest('[data-k]');if(b)practice(b.dataset.k)};
+$('diff').onclick=e=>{const b=e.target.closest('[data-l]');if(b){D.lev=+b.dataset.l;save();document.querySelectorAll('#diff button').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
+$('snd').onclick=()=>{D.snd=!D.snd;save();head();beep([523])};
+$('rst').onclick=()=>askReset(true);$('rst3').onclick=()=>askReset(false);$('rst2').onclick=()=>{const e=D.epoch+1,s=D.snd;D=clean(null);D.epoch=e;D.snd=s;save();home()};
+// A double tap on one question must not answer the next one, which would end a run.
+const ready=()=>Date.now()-qAt>300;
+$('cs').onclick=e=>{const b=e.target.closest('.choice');if(b&&!b.disabled&&ready())answer(0,+b.dataset.i)};
+$('af').onsubmit=e=>{e.preventDefault();if(S.done)return;const v=num($('ans').value);if(!Number.isFinite(v)){$('fb').className='no';$('fb').textContent='Enter a number, such as -4, 2.5 or 3/4. This did not count as an answer.';return}answer(v)};
+$('nx').onclick=()=>{if(!S.done&&!S.tried){D.streak=0;save()}ask()};
+$('so').onclick=()=>{if(!S.tried){score(false);save()}S.tried=S.done=true;$('sol').innerHTML=solve(S.p)+`<div><b>Answer: ${html(S.p.show)}</b></div>`;$('sol').hidden=false;$('nx').textContent='Next problem';mark();hud()};
+addEventListener('keydown',e=>{if(S.view!=='game'||!S.p?.c||S.done||e.repeat||e.ctrlKey||e.metaKey||e.altKey||cdT)return;const i='abcd'.indexOf(e.key.toLowerCase());const j=e.key.length===1&&i>=0?i:'1234'.indexOf(e.key);if(e.key.length===1&&j>=0&&ready()&&!S.wrong.includes(j)){e.preventDefault();answer(0,j)}});
+const ro=new ResizeObserver(()=>{if(S.view==='home')hplot();else if(S.view==='game'&&S.run)hud();else if(S.view==='over')plot('oplot',{max:Math.max(6,S.run.t.length+1,S.run.old.n+1),run:S.run.t,ghost:S.run.old.t,gl:1})});ro.observe(document.body);
+/* ---------- start, or carry on after a page update ---------- */
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,a:$('ans').value}));
+const boot=d=>{const s=d?.S;if(s?.view==='game'&&s.p){S=s;show('game');head();draw();$('ans').value=d.a||'';mark();if(S.run)clock()}else if(s?.view==='over'&&s.run){S=s;over()}else home()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
